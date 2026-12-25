@@ -1,0 +1,99 @@
+name: AlfaFood APK Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build and publish APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout APK repository
+        uses: actions/checkout@v4
+
+      - name: Checkout AlfaFood source
+        uses: actions/checkout@v4
+        with:
+          repository: islamroni153799-prog/AlfaFood
+          ref: main
+          path: source
+
+      - name: Free runner disk space
+        run: |
+          echo "Disk space before cleanup:"
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/share/boost /opt/ghc /usr/local/share/powershell /usr/local/share/chromium /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/local/lib/android/sdk/system-images
+          sudo apt-get clean
+          sudo docker system prune -af || true
+          echo "Disk space after cleanup:"
+          df -h /
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.0'
+          cache: true
+
+      - name: Configure Android local properties
+        working-directory: source/app and web
+        run: |
+          echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
+          echo "sdk.dir=$ANDROID_HOME" >> android/local.properties
+
+      - name: Setup Gradle 8.14.3
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Generate Gradle Wrapper
+        working-directory: source/app and web/android
+        run: |
+          gradle --version
+          gradle wrapper --gradle-version 8.14.3 --distribution-type all
+          chmod +x gradlew
+
+      - name: Get Flutter dependencies
+        working-directory: source/app and web
+        run: flutter pub get
+
+      - name: Validate package and Firebase configuration
+        working-directory: source/app and web
+        run: |
+          grep -q 'applicationId = "com.alfafood.org"' android/app/build.gradle.kts
+          grep -q '"project_id": "alfafood-19ab0"' android/app/google-services.json
+          grep -q '"package_name": "com.alfafood.org"' android/app/google-services.json
+          echo "Firebase and Android package validation passed."
+
+      - name: Build Debug APK
+        working-directory: source/app and web
+        run: flutter build apk --debug
+
+      - name: Publish APK as GitHub Release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: alfafood-apk-${{ github.run_number }}
+          name: AlfaFood APK Build #${{ github.run_number }}
+          body: |
+            Automated AlfaFood Android debug APK.
+            Source: islamroni153799-prog/AlfaFood (main)
+          prerelease: true
+          generate_release_notes: true
+          files: source/app and web/build/app/outputs/flutter-apk/app-debug.apk
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
