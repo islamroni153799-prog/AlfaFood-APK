@@ -113,3 +113,57 @@ jobs:
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+
+  build-web:
+    name: Build and upload AlfaFood Web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout APK repository
+        uses: actions/checkout@v4
+
+      - name: Checkout AlfaFood source
+        uses: actions/checkout@v4
+        with:
+          repository: islamroni153799-prog/AlfaFood
+          ref: platform-layout
+          path: source
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+
+      - name: Apply AlfaFood-only package and branding identity
+        working-directory: source
+        run: bash scripts/rename-alfafood-identity.sh
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.0'
+          cache: true
+
+      - name: Install dependencies
+        working-directory: source/app and web
+        run: flutter pub get
+
+      - name: Validate Web Firebase configuration
+        working-directory: source/app and web
+        run: |
+          test -f web/index.html
+          test -f web/manifest.json
+          test -f web/favicon.ico
+          test -f web/firebase-messaging-sw.js
+          grep -q 'projectId: "alfafood-19ab0"' web/index.html
+          grep -q "projectId: 'alfafood-19ab0'" web/firebase-messaging-sw.js
+
+      - name: Build production Web bundle
+        working-directory: source/app and web
+        run: flutter build web --release
+
+      - name: Upload AlfaFood Web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlfaFood-Web-Release
+          path: source/app and web/build/web/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
