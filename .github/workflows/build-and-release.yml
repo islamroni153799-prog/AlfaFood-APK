@@ -24,6 +24,7 @@ jobs:
           repository: islamroni153799-prog/AlfaFood
           ref: main
           path: source
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
 
       - name: Free runner disk space
         run: |
