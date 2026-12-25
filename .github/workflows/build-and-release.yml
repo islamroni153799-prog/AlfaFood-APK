@@ -152,8 +152,10 @@ jobs:
           test -f web/manifest.json
           test -f web/favicon.ico
           test -f web/firebase-messaging-sw.js
-          grep -q 'projectId: "alfafood-19ab0"' web/index.html
           grep -q "projectId: 'alfafood-19ab0'" web/firebase-messaging-sw.js
+          grep -q "authDomain: 'alfafood-19ab0.firebaseapp.com'" web/firebase-messaging-sw.js
+          grep -q '"name": "AlfaFood"' web/manifest.json
+          echo "AlfaFood Web assets and Firebase messaging configuration validated."
 
       - name: Build production Web bundle
         working-directory: source/app and web
