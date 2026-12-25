@@ -87,7 +87,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: alfafood-apk-${{ github.run_number }}
-          name: AlfaFood APK Build #${{ github.run_number }}
+          name: "AlfaFood APK Build #${{ github.run_number }}"
           body: |
             Automated AlfaFood Android debug APK.
             Source: islamroni153799-prog/AlfaFood (main)
